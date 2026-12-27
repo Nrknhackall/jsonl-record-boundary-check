@@ -2,19 +2,25 @@
 from __future__ import annotations
 import argparse
 import json
+import re
 import sys
 from pathlib import Path
+
+def _reject_nonstandard_constant(_value: str) -> None:
+    raise ValueError("non-standard JSON constant")
 
 def validate(text: str) -> dict[str, object]:
     records = 0
     errors = []
-    for line_no, line in enumerate(text.splitlines(), 1):
+    for line_no, line in enumerate(re.split(r"\r\n|\n|\r", text), 1):
         if not line.strip(): continue
         try:
-            json.loads(line)
+            json.loads(line, parse_constant=_reject_nonstandard_constant)
             records += 1
         except json.JSONDecodeError as exc:
             errors.append({"line": line_no, "column": exc.colno, "message": exc.msg})
+        except ValueError as exc:
+            errors.append({"line": line_no, "column": 1, "message": str(exc)})
     return {"recordCount": records, "errorCount": len(errors), "errors": errors, "valid": not errors}
 
 def main(argv: list[str] | None = None) -> int:
