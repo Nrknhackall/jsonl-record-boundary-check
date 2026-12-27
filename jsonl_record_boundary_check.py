@@ -13,7 +13,7 @@ def validate(text: str) -> dict[str, object]:
     records = 0
     errors = []
     for line_no, line in enumerate(re.split(r"\r\n|\n|\r", text), 1):
-        if not line.strip(): continue
+        if not line.strip(" \t"): continue
         try:
             json.loads(line, parse_constant=_reject_nonstandard_constant)
             records += 1
