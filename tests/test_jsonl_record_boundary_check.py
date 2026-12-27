@@ -26,6 +26,13 @@ class JsonlTests(unittest.TestCase):
         self.assertTrue(result["valid"])
         self.assertEqual(result["recordCount"], 1)
 
+    def test_non_json_unicode_whitespace_is_not_a_blank_line(self):
+        for value in ("\u2028", "\u00a0", "\v"):
+            with self.subTest(value=ascii(value)):
+                result = validate(value)
+                self.assertFalse(result["valid"])
+                self.assertEqual(result["errorCount"], 1)
+
     def test_nonstandard_numeric_constants_are_rejected(self):
         result = validate("NaN\nInfinity\n-Infinity")
         self.assertEqual(result["recordCount"], 0)
