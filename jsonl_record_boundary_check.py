@@ -21,6 +21,8 @@ def validate(text: str) -> dict[str, object]:
             errors.append({"line": line_no, "column": exc.colno, "message": exc.msg})
         except ValueError as exc:
             errors.append({"line": line_no, "column": 1, "message": str(exc)})
+        except RecursionError:
+            errors.append({"line": line_no, "column": 1, "message": "JSON nesting exceeds the parser limit"})
     return {"recordCount": records, "errorCount": len(errors), "errors": errors, "valid": not errors}
 
 def main(argv: list[str] | None = None) -> int:

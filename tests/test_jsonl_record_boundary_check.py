@@ -4,6 +4,7 @@ import tempfile
 import unittest
 from contextlib import redirect_stdout
 from pathlib import Path
+from unittest.mock import patch
 from jsonl_record_boundary_check import main, validate
 
 class JsonlTests(unittest.TestCase):
@@ -38,6 +39,13 @@ class JsonlTests(unittest.TestCase):
         self.assertEqual(result["recordCount"], 0)
         self.assertEqual(result["errorCount"], 3)
         self.assertTrue(all(error["message"] == "non-standard JSON constant" for error in result["errors"]))
+
+    def test_parser_recursion_limit_is_reported_as_a_record_error(self):
+        with patch("jsonl_record_boundary_check.json.loads", side_effect=RecursionError):
+            result = validate("[[[0]]]")
+        self.assertEqual(result["recordCount"], 0)
+        self.assertEqual(result["errors"], [{"line": 1, "column": 1, "message": "JSON nesting exceeds the parser limit"}])
+        self.assertFalse(result["valid"])
 
     def test_cli_returns_findings_for_nonstandard_constants(self):
         with tempfile.TemporaryDirectory() as tmp:
