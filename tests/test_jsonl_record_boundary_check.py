@@ -1,5 +1,10 @@
+import io
+import json
+import tempfile
 import unittest
-from jsonl_record_boundary_check import validate
+from contextlib import redirect_stdout
+from pathlib import Path
+from jsonl_record_boundary_check import main, validate
 
 class JsonlTests(unittest.TestCase):
     def test_multiple_records(self):
@@ -15,6 +20,26 @@ class JsonlTests(unittest.TestCase):
         self.assertEqual(validate("\n{}\n  \n[]")["recordCount"], 2)
     def test_json_array_is_single_record(self):
         self.assertEqual(validate("[1,2,3]")["recordCount"], 1)
+
+    def test_unicode_line_separator_stays_inside_json_string(self):
+        result = validate('"before\u2028after"')
+        self.assertTrue(result["valid"])
+        self.assertEqual(result["recordCount"], 1)
+
+    def test_nonstandard_numeric_constants_are_rejected(self):
+        result = validate("NaN\nInfinity\n-Infinity")
+        self.assertEqual(result["recordCount"], 0)
+        self.assertEqual(result["errorCount"], 3)
+        self.assertTrue(all(error["message"] == "non-standard JSON constant" for error in result["errors"]))
+
+    def test_cli_returns_findings_for_nonstandard_constants(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "invalid.jsonl"
+            path.write_text("NaN\n", encoding="utf-8")
+            output = io.StringIO()
+            with redirect_stdout(output):
+                self.assertEqual(main([str(path)]), 1)
+            self.assertEqual(json.loads(output.getvalue())["errors"][0]["line"], 1)
     def test_empty(self):
         self.assertTrue(validate("")["valid"])
 
