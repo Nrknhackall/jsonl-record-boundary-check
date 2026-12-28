@@ -9,13 +9,19 @@ from pathlib import Path
 def _reject_nonstandard_constant(_value: str) -> None:
     raise ValueError("non-standard JSON constant")
 
+def _ignore_number(_value: str) -> None:
+    # This tool validates JSON syntax, not numeric values. Avoid rejecting a
+    # valid number because Python's int/float conversion has implementation limits.
+    return None
+
 def validate(text: str) -> dict[str, object]:
     records = 0
     errors = []
     for line_no, line in enumerate(re.split(r"\r\n|\n|\r", text), 1):
         if not line.strip(" \t"): continue
         try:
-            json.loads(line, parse_constant=_reject_nonstandard_constant)
+            json.loads(line, parse_constant=_reject_nonstandard_constant,
+                       parse_int=_ignore_number, parse_float=_ignore_number)
             records += 1
         except json.JSONDecodeError as exc:
             errors.append({"line": line_no, "column": exc.colno, "message": exc.msg})
