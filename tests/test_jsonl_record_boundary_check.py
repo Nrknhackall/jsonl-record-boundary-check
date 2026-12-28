@@ -40,6 +40,12 @@ class JsonlTests(unittest.TestCase):
         self.assertEqual(result["errorCount"], 3)
         self.assertTrue(all(error["message"] == "non-standard JSON constant" for error in result["errors"]))
 
+    def test_large_valid_json_integer_is_accepted(self):
+        result = validate("9" * 5000)
+        self.assertTrue(result["valid"])
+        self.assertEqual(result["recordCount"], 1)
+        self.assertEqual(result["errorCount"], 0)
+
     def test_parser_recursion_limit_is_reported_as_a_record_error(self):
         with patch("jsonl_record_boundary_check.json.loads", side_effect=RecursionError):
             result = validate("[[[0]]]")
